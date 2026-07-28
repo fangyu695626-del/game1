@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓頭鷹認音遊戲</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/1.2.28/vexflow-min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Quicksand:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
@@ -170,6 +171,7 @@
     margin-bottom:22px;
   }
   .staff-wrap svg{ display:block; width:100%; height:auto; }
+  #staffContainer{ display:flex; justify-content:center; }
 
   .options{
     display:grid;
@@ -285,7 +287,7 @@
       <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
 
       <div class="staff-wrap">
-        <svg id="staffSvg" viewBox="0 0 300 180"></svg>
+        <div id="staffContainer"></div>
       </div>
 
       <div class="options" id="optionsRow"></div>
@@ -358,18 +360,6 @@
     nextQuestion();
   }
 
-  function ledgerDiffs(d){
-    const arr = [];
-    if(d < 0){
-      let end = (d % 2 === 0) ? d : d - 1;
-      for(let x=-2; x>=end; x-=2) arr.push(x);
-    } else if(d > 8){
-      let end = (d % 2 === 0) ? d : d + 1;
-      for(let x=10; x<=end; x+=2) arr.push(x);
-    }
-    return arr;
-  }
-
   function pickNote(){
     const clef = selClef === 'mixed' ? (Math.random()<0.5?'treble':'bass') : selClef;
     const [lo, hi] = diffRanges[selDiff];
@@ -381,42 +371,33 @@
     return { clef, diff:d, step, letter, octave };
   }
 
-  // Hand-built single-stroke clef paths, drawn in a local coordinate space
-  // where the staff's bottom line sits at local y=138 (spacing 12, top line
-  // at y=90). Rendered with translate(tx, -8) so that local y=138 lands on
-  // the real staff's bottom line at y=130.
-  const TREBLE_PATH = "M 27.3,0.0 C 29.0,0.6 36.3,1.7 37.6,3.8 C 38.9,5.8 37.3,10.5 34.8,12.2 C 32.3,13.9 26.3,14.4 22.6,14.1 C 18.8,13.8 13.9,9.4 12.2,10.3 C 10.5,11.3 10.5,17.4 12.2,19.7 C 13.9,22.1 20.1,20.7 22.6,24.4 C 25.1,28.2 26.8,36.3 27.3,42.3 C 27.7,48.3 26.2,55.5 25.4,60.2 C 24.6,64.9 24.8,68.2 22.6,70.5 C 20.4,72.8 14.7,72.1 12.2,74.3 C 9.7,76.5 6.9,80.5 7.5,83.7 C 8.1,86.8 12.8,92.3 16.0,93.1 C 19.1,93.8 24.9,91.3 26.3,88.4 C 27.7,85.4 25.1,78.3 24.4,75.2 C 23.8,72.1 21.8,68.9 22.6,69.6 C 23.3,70.2 28.0,77.4 29.1,79.0";
-  const BASS_PATH = "M 18.0,92.0 C 22.3,90.7 36.7,83.3 44.0,84.0 C 51.3,84.7 59.3,90.7 62.0,96.0 C 64.7,101.3 63.7,110.0 60.0,116.0 C 56.3,122.0 47.0,128.7 40.0,132.0 C 33.0,135.3 21.7,135.3 18.0,136.0";
-
   function drawStaff(note){
-    const svg = document.getElementById('staffSvg');
-    svg.setAttribute('viewBox', '0 -18 300 198');
-    const baseY = 130, spacing = 12, noteX = 190;
-    const lines = [0,1,2,3,4].map(i => baseY - i*spacing);
-    let parts = [];
+    const container = document.getElementById('staffContainer');
+    container.innerHTML = '';
 
-    lines.forEach(y=>{
-      parts.push(`<line x1="20" y1="${y}" x2="280" y2="${y}" stroke="${'#4A4030'}" stroke-width="1.4"/>`);
-    });
+    const VF = Vex.Flow;
+    const width = 280, height = 190;
+    const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+    renderer.resize(width, height);
+    const context = renderer.getContext();
 
-    if(note.clef === 'treble'){
-      parts.push(`<path d="${TREBLE_PATH}" transform="translate(18.5,-8)" fill="none" stroke="#3A3226" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
-    } else {
-      parts.push(`<path d="${BASS_PATH}" transform="translate(8,-8)" fill="none" stroke="#3A3226" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
-      parts.push(`<circle cx="80" cy="86" r="4" fill="#3A3226"/>`);
-      parts.push(`<circle cx="80" cy="104" r="4" fill="#3A3226"/>`);
+    const stave = new VF.Stave(8, 30, width - 20);
+    stave.addClef(note.clef);
+    stave.setContext(context).draw();
+
+    const vfKey = `${note.letter.toLowerCase()}/${note.octave}`;
+    const staveNote = new VF.StaveNote({ clef: note.clef, keys: [vfKey], duration: 'w' });
+    VF.Formatter.FormatAndDraw(context, stave, [staveNote]);
+
+    const svgEl = container.querySelector('svg');
+    if(svgEl){
+      svgEl.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svgEl.removeAttribute('width');
+      svgEl.removeAttribute('height');
+      svgEl.style.width = '100%';
+      svgEl.style.height = 'auto';
+      svgEl.style.display = 'block';
     }
-
-    const noteY = baseY - note.diff * (spacing/2);
-
-    ledgerDiffs(note.diff).forEach(ld=>{
-      const ly = baseY - ld*(spacing/2);
-      parts.push(`<line x1="${noteX-13}" y1="${ly}" x2="${noteX+13}" y2="${ly}" stroke="#4A4030" stroke-width="1.4"/>`);
-    });
-
-    parts.push(`<ellipse cx="${noteX}" cy="${noteY}" rx="9" ry="6.5" fill="#2A2418"/>`);
-
-    svg.innerHTML = parts.join('');
   }
 
   function nextQuestion(){
