@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>貓頭鷹認音遊戲</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Quicksand:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root{
+    --night: #12172B;
+    --night-2: #1B2242;
+    --panel: #202A4D;
+    --parchment: #F3EDDD;
+    --parchment-line: #4A4030;
+    --amber: #E7B155;
+    --amber-dim: #7A5F2C;
+    --teal: #5FA8A0;
+    --ink: #ECE7D6;
+    --ink-dim: #9BA3C2;
+    --good: #86BE7E;
+    --bad: #D97A6C;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 80% 15%, rgba(255,255,255,.4), transparent),
+      radial-gradient(1.5px 1.5px at 60% 40%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 25% 70%, rgba(255,255,255,.35), transparent),
+      radial-gradient(1.5px 1.5px at 90% 65%, rgba(255,255,255,.4), transparent),
+      radial-gradient(1px 1px at 45% 85%, rgba(255,255,255,.3), transparent),
+      linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+    font-family:'Quicksand', sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .app{
+    width:100%;
+    max-width:520px;
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+    justify-content:center;
+  }
+
+  .owl{ width:46px; height:46px; flex-shrink:0; }
+  .owl .eye{ transition: all .18s ease; transform-origin:center; }
+  .owl.happy .eye{ transform: scaleY(0.55); }
+  .owl.sad .eye{ transform: scaleY(1.3); }
+  .owl .pupil{ transition: fill .18s ease; }
+  .owl.happy .pupil{ fill:var(--good); }
+  .owl.sad .pupil{ fill:var(--bad); }
+
+  h1{
+    font-family:'Noto Serif TC', serif;
+    font-weight:900;
+    font-size:26px;
+    letter-spacing:.02em;
+  }
+  .tagline{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:13px;
+    margin-bottom:28px;
+    letter-spacing:.05em;
+  }
+
+  .card{
+    background:var(--panel);
+    border-radius:20px;
+    padding:28px 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+    border:1px solid rgba(231,177,85,.12);
+  }
+
+  /* --- Setup screen --- */
+  .group-label{
+    font-size:12px;
+    color:var(--amber);
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    font-weight:700;
+    margin-bottom:10px;
+    display:block;
+  }
+  .choice-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:22px;
+  }
+  .choice{
+    flex:1;
+    background:rgba(255,255,255,.03);
+    border:1.5px solid rgba(255,255,255,.08);
+    color:var(--ink-dim);
+    padding:12px 8px;
+    border-radius:12px;
+    cursor:pointer;
+    font-family:'Quicksand';
+    font-weight:600;
+    font-size:14px;
+    text-align:center;
+    transition: all .15s ease;
+  }
+  .choice:hover{ border-color:rgba(231,177,85,.4); }
+  .choice.selected{
+    background:rgba(231,177,85,.14);
+    border-color:var(--amber);
+    color:var(--amber);
+  }
+  .choice small{ display:block; font-weight:500; font-size:10.5px; opacity:.75; margin-top:2px; }
+
+  .start-btn{
+    width:100%;
+    padding:15px;
+    background:linear-gradient(180deg, var(--amber), #C88F3B);
+    border:none;
+    border-radius:14px;
+    color:#1B1206;
+    font-family:'Quicksand';
+    font-weight:700;
+    font-size:16px;
+    cursor:pointer;
+    letter-spacing:.03em;
+    margin-top:6px;
+    transition: transform .1s ease;
+  }
+  .start-btn:active{ transform: scale(0.98); }
+
+  /* --- Game screen --- */
+  .hud{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:16px;
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    color:var(--ink-dim);
+  }
+  .hud .streak{ color:var(--amber); }
+  .progress-track{
+    height:4px;
+    background:rgba(255,255,255,.08);
+    border-radius:4px;
+    overflow:hidden;
+    margin-bottom:20px;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--teal);
+    transition: width .3s ease;
+  }
+
+  .staff-wrap{
+    background:var(--parchment);
+    border-radius:14px;
+    padding:10px 6px 4px;
+    margin-bottom:22px;
+  }
+  .staff-wrap svg{ display:block; width:100%; height:auto; }
+
+  .options{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:8px;
+  }
+  .opt-btn{
+    padding:14px 0;
+    background:rgba(255,255,255,.04);
+    border:1.5px solid rgba(255,255,255,.1);
+    border-radius:12px;
+    color:var(--ink);
+    font-family:'Space Mono', monospace;
+    font-size:17px;
+    font-weight:700;
+    cursor:pointer;
+    transition: all .12s ease;
+  }
+  .opt-btn:hover{ border-color:var(--teal); }
+  .opt-btn:active{ transform: scale(0.95); }
+  .opt-btn.correct{ background:rgba(134,190,126,.25); border-color:var(--good); color:var(--good); }
+  .opt-btn.wrong{ background:rgba(217,122,108,.25); border-color:var(--bad); color:var(--bad); }
+  .opt-btn.disabled{ pointer-events:none; opacity:.5; }
+  .opt-btn.disabled.correct, .opt-btn.disabled.wrong{ opacity:1; }
+
+  /* --- End screen --- */
+  .result-num{
+    font-family:'Space Mono', monospace;
+    font-size:52px;
+    font-weight:700;
+    color:var(--amber);
+    text-align:center;
+    line-height:1;
+    margin: 8px 0 4px;
+  }
+  .result-label{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:13px;
+    margin-bottom:22px;
+    letter-spacing:.05em;
+  }
+  .stat-row{
+    display:flex;
+    justify-content:space-around;
+    margin-bottom:26px;
+  }
+  .stat{ text-align:center; }
+  .stat .n{ font-family:'Space Mono'; font-size:20px; color:var(--teal); font-weight:700; }
+  .stat .l{ font-size:11px; color:var(--ink-dim); margin-top:2px; letter-spacing:.05em; }
+
+  .hidden{ display:none !important; }
+
+  .back-link{
+    display:block;
+    text-align:center;
+    margin-top:14px;
+    color:var(--ink-dim);
+    font-size:12.5px;
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .back-link:hover{ color:var(--amber); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="brand">
+    <svg class="owl" id="owlIcon" viewBox="0 0 100 100">
+      <ellipse cx="50" cy="58" rx="34" ry="32" fill="#3A3556"/>
+      <circle cx="50" cy="30" r="30" fill="#4A4470"/>
+      <circle class="eye" cx="35" cy="30" r="13" fill="#F3EDDD"/>
+      <circle class="eye" cx="65" cy="30" r="13" fill="#F3EDDD"/>
+      <circle class="pupil" cx="35" cy="30" r="6" fill="#12172B"/>
+      <circle class="pupil" cx="65" cy="30" r="6" fill="#12172B"/>
+      <path d="M50 36 L44 46 L56 46 Z" fill="#E7B155"/>
+      <path d="M20 14 L34 22 L20 24 Z" fill="#3A3556"/>
+      <path d="M80 14 L66 22 L80 24 Z" fill="#3A3556"/>
+    </svg>
+    <h1>貓頭鷹認音遊戲</h1>
+  </div>
+  <p class="tagline">看譜・辨音・練出直覺</p>
+
+  <div class="card">
+
+    <!-- SETUP -->
+    <div id="setupScreen">
+      <span class="group-label">選擇譜號</span>
+      <div class="choice-row" id="clefRow">
+        <div class="choice" data-clef="treble">高音譜<small>Treble</small></div>
+        <div class="choice" data-clef="bass">低音譜<small>Bass</small></div>
+        <div class="choice" data-clef="mixed">混合<small>Mixed</small></div>
+      </div>
+
+      <span class="group-label">選擇難度</span>
+      <div class="choice-row" id="diffRow">
+        <div class="choice" data-diff="easy">入門<small>五線內</small></div>
+        <div class="choice" data-diff="medium">進階<small>加一線</small></div>
+        <div class="choice" data-diff="hard">挑戰<small>加兩線</small></div>
+      </div>
+
+      <button class="start-btn" id="startBtn">開始練習 · 10 題</button>
+    </div>
+
+    <!-- GAME -->
+    <div id="gameScreen" class="hidden">
+      <div class="hud">
+        <span id="qCounter">第 1 / 10 題</span>
+        <span class="streak" id="streakDisplay">連續答對 0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+      <div class="staff-wrap">
+        <svg id="staffSvg" viewBox="0 0 300 180"></svg>
+      </div>
+
+      <div class="options" id="optionsRow"></div>
+    </div>
+
+    <!-- END -->
+    <div id="endScreen" class="hidden">
+      <div class="result-num" id="resultPct">0%</div>
+      <div class="result-label">答對率</div>
+      <div class="stat-row">
+        <div class="stat"><div class="n" id="statCorrect">0/10</div><div class="l">答對題數</div></div>
+        <div class="stat"><div class="n" id="statBest">0</div><div class="l">最佳連續</div></div>
+      </div>
+      <button class="start-btn" id="againBtn">再玩一次</button>
+      <span class="back-link" id="setupLink">回到設定</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  const letterNames = ['C','D','E','F','G','A','B'];
+  const clefBottomStep = { treble: 30, bass: 18 }; // E4=30, G2=18 (octave*7+letterIndex)
+
+  const diffRanges = {
+    easy:   [0, 8],
+    medium: [-2, 10],
+    hard:   [-4, 12]
+  };
+
+  let selClef = 'treble';
+  let selDiff = 'easy';
+  let round = { qIndex:0, total:10, score:0, streak:0, best:0, current:null, locked:false };
+
+  const setupScreen = document.getElementById('setupScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const endScreen = document.getElementById('endScreen');
+  const owlIcon = document.getElementById('owlIcon');
+
+  document.querySelectorAll('#clefRow .choice').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('#clefRow .choice').forEach(c=>c.classList.remove('selected'));
+      el.classList.add('selected');
+      selClef = el.dataset.clef;
+    });
+  });
+  document.querySelectorAll('#diffRow .choice').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.querySelectorAll('#diffRow .choice').forEach(c=>c.classList.remove('selected'));
+      el.classList.add('selected');
+      selDiff = el.dataset.diff;
+    });
+  });
+  document.querySelector('[data-clef="treble"]').classList.add('selected');
+  document.querySelector('[data-diff="easy"]').classList.add('selected');
+
+  document.getElementById('startBtn').addEventListener('click', startRound);
+  document.getElementById('againBtn').addEventListener('click', startRound);
+  document.getElementById('setupLink').addEventListener('click', ()=>{
+    endScreen.classList.add('hidden');
+    setupScreen.classList.remove('hidden');
+  });
+
+  function startRound(){
+    round = { qIndex:0, total:10, score:0, streak:0, best:0, current:null, locked:false };
+    setupScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    nextQuestion();
+  }
+
+  function ledgerDiffs(d){
+    const arr = [];
+    if(d < 0){
+      let end = (d % 2 === 0) ? d : d - 1;
+      for(let x=-2; x>=end; x-=2) arr.push(x);
+    } else if(d > 8){
+      let end = (d % 2 === 0) ? d : d + 1;
+      for(let x=10; x<=end; x+=2) arr.push(x);
+    }
+    return arr;
+  }
+
+  function pickNote(){
+    const clef = selClef === 'mixed' ? (Math.random()<0.5?'treble':'bass') : selClef;
+    const [lo, hi] = diffRanges[selDiff];
+    const d = Math.floor(Math.random()*(hi-lo+1)) + lo;
+    const bottomStep = clefBottomStep[clef];
+    const step = bottomStep + d;
+    const letter = letterNames[((step % 7) + 7) % 7];
+    const octave = Math.floor(step/7);
+    return { clef, diff:d, step, letter, octave };
+  }
+
+  function drawStaff(note){
+    const svg = document.getElementById('staffSvg');
+    const baseY = 130, spacing = 12, noteX = 190;
+    const lines = [0,1,2,3,4].map(i => baseY - i*spacing);
+    let parts = [];
+
+    lines.forEach(y=>{
+      parts.push(`<line x1="20" y1="${y}" x2="280" y2="${y}" stroke="${'#4A4030'}" stroke-width="1.4"/>`);
+    });
+
+    const clefGlyph = note.clef === 'treble' ? '𝄞' : '𝄢';
+    const clefY = note.clef === 'treble' ? baseY - 2 : baseY - 22;
+    const clefSize = note.clef === 'treble' ? 64 : 40;
+    parts.push(`<text x="34" y="${clefY}" font-size="${clefSize}" fill="#3A3226" font-family="serif">${clefGlyph}</text>`);
+
+    const noteY = baseY - note.diff * (spacing/2);
+
+    ledgerDiffs(note.diff).forEach(ld=>{
+      const ly = baseY - ld*(spacing/2);
+      parts.push(`<line x1="${noteX-13}" y1="${ly}" x2="${noteX+13}" y2="${ly}" stroke="#4A4030" stroke-width="1.4"/>`);
+    });
+
+    parts.push(`<ellipse cx="${noteX}" cy="${noteY}" rx="9" ry="6.5" fill="#2A2418"/>`);
+
+    svg.innerHTML = parts.join('');
+  }
+
+  function nextQuestion(){
+    round.locked = false;
+    round.current = pickNote();
+    round.qIndex += 1;
+
+    document.getElementById('qCounter').textContent = `第 ${round.qIndex} / ${round.total} 題`;
+    document.getElementById('streakDisplay').textContent = `連續答對 ${round.streak}`;
+    document.getElementById('progressFill').style.width = `${((round.qIndex-1)/round.total)*100}%`;
+
+    drawStaff(round.current);
+
+    const optRow = document.getElementById('optionsRow');
+    optRow.innerHTML = '';
+    letterNames.forEach(name=>{
+      const btn = document.createElement('div');
+      btn.className = 'opt-btn';
+      btn.textContent = name;
+      btn.addEventListener('click', ()=>handleAnswer(name, btn));
+      optRow.appendChild(btn);
+    });
+
+    owlIcon.classList.remove('happy','sad');
+  }
+
+  function handleAnswer(choice, btnEl){
+    if(round.locked) return;
+    round.locked = true;
+
+    const correct = choice === round.current.letter;
+    const allBtns = document.querySelectorAll('.opt-btn');
+    allBtns.forEach(b=>{
+      b.classList.add('disabled');
+      if(b.textContent === round.current.letter) b.classList.add('correct');
+    });
+    if(!correct) btnEl.classList.add('wrong');
+
+    if(correct){
+      round.score += 1;
+      round.streak += 1;
+      round.best = Math.max(round.best, round.streak);
+      owlIcon.classList.add('happy');
+    } else {
+      round.streak = 0;
+      owlIcon.classList.add('sad');
+    }
+
+    document.getElementById('streakDisplay').textContent = `連續答對 ${round.streak}`;
+
+    setTimeout(()=>{
+      if(round.qIndex >= round.total){
+        finishRound();
+      } else {
+        nextQuestion();
+      }
+    }, 700);
+  }
+
+  function finishRound(){
+    document.getElementById('progressFill').style.width = '100%';
+    gameScreen.classList.add('hidden');
+    endScreen.classList.remove('hidden');
+
+    const pct = Math.round((round.score/round.total)*100);
+    document.getElementById('resultPct').textContent = `${pct}%`;
+    document.getElementById('statCorrect').textContent = `${round.score}/${round.total}`;
+    document.getElementById('statBest').textContent = round.best;
+  }
+})();
+</script>
+
+</body>
+</html>
