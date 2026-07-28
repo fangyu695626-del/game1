@@ -280,7 +280,7 @@
     <div id="gameScreen" class="hidden">
       <div class="hud">
         <span id="qCounter">第 1 / 10 題</span>
-        <span class="streak" id="streakDisplay">連續答對 0</span>
+        <span class="streak" id="streakDisplay">答對 0 題</span>
       </div>
       <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
 
@@ -381,8 +381,16 @@
     return { clef, diff:d, step, letter, octave };
   }
 
+  // Hand-built single-stroke clef paths, drawn in a local coordinate space
+  // where the staff's bottom line sits at local y=138 (spacing 12, top line
+  // at y=90). Rendered with translate(tx, -8) so that local y=138 lands on
+  // the real staff's bottom line at y=130.
+  const TREBLE_PATH = "M 27.3,0.0 C 29.0,0.6 36.3,1.7 37.6,3.8 C 38.9,5.8 37.3,10.5 34.8,12.2 C 32.3,13.9 26.3,14.4 22.6,14.1 C 18.8,13.8 13.9,9.4 12.2,10.3 C 10.5,11.3 10.5,17.4 12.2,19.7 C 13.9,22.1 20.1,20.7 22.6,24.4 C 25.1,28.2 26.8,36.3 27.3,42.3 C 27.7,48.3 26.2,55.5 25.4,60.2 C 24.6,64.9 24.8,68.2 22.6,70.5 C 20.4,72.8 14.7,72.1 12.2,74.3 C 9.7,76.5 6.9,80.5 7.5,83.7 C 8.1,86.8 12.8,92.3 16.0,93.1 C 19.1,93.8 24.9,91.3 26.3,88.4 C 27.7,85.4 25.1,78.3 24.4,75.2 C 23.8,72.1 21.8,68.9 22.6,69.6 C 23.3,70.2 28.0,77.4 29.1,79.0";
+  const BASS_PATH = "M 18.0,92.0 C 22.3,90.7 36.7,83.3 44.0,84.0 C 51.3,84.7 59.3,90.7 62.0,96.0 C 64.7,101.3 63.7,110.0 60.0,116.0 C 56.3,122.0 47.0,128.7 40.0,132.0 C 33.0,135.3 21.7,135.3 18.0,136.0";
+
   function drawStaff(note){
     const svg = document.getElementById('staffSvg');
+    svg.setAttribute('viewBox', '0 -18 300 198');
     const baseY = 130, spacing = 12, noteX = 190;
     const lines = [0,1,2,3,4].map(i => baseY - i*spacing);
     let parts = [];
@@ -391,10 +399,13 @@
       parts.push(`<line x1="20" y1="${y}" x2="280" y2="${y}" stroke="${'#4A4030'}" stroke-width="1.4"/>`);
     });
 
-    const clefGlyph = note.clef === 'treble' ? '𝄞' : '𝄢';
-    const clefY = note.clef === 'treble' ? baseY - 2 : baseY - 22;
-    const clefSize = note.clef === 'treble' ? 64 : 40;
-    parts.push(`<text x="34" y="${clefY}" font-size="${clefSize}" fill="#3A3226" font-family="serif">${clefGlyph}</text>`);
+    if(note.clef === 'treble'){
+      parts.push(`<path d="${TREBLE_PATH}" transform="translate(18.5,-8)" fill="none" stroke="#3A3226" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+    } else {
+      parts.push(`<path d="${BASS_PATH}" transform="translate(8,-8)" fill="none" stroke="#3A3226" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+      parts.push(`<circle cx="80" cy="86" r="4" fill="#3A3226"/>`);
+      parts.push(`<circle cx="80" cy="104" r="4" fill="#3A3226"/>`);
+    }
 
     const noteY = baseY - note.diff * (spacing/2);
 
@@ -414,7 +425,7 @@
     round.qIndex += 1;
 
     document.getElementById('qCounter').textContent = `第 ${round.qIndex} / ${round.total} 題`;
-    document.getElementById('streakDisplay').textContent = `連續答對 ${round.streak}`;
+    document.getElementById('streakDisplay').textContent = `答對 ${round.score} 題`;
     document.getElementById('progressFill').style.width = `${((round.qIndex-1)/round.total)*100}%`;
 
     drawStaff(round.current);
@@ -454,7 +465,7 @@
       owlIcon.classList.add('sad');
     }
 
-    document.getElementById('streakDisplay').textContent = `連續答對 ${round.streak}`;
+    document.getElementById('streakDisplay').textContent = `答對 ${round.score} 題`;
 
     setTimeout(()=>{
       if(round.qIndex >= round.total){
